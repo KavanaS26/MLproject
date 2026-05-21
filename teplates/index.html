@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autism Screening Prediction</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #f5f5f0; color: #1a1a18; min-height: 100vh; }
+    header { background: #fff; border-bottom: 1px solid #e5e5e0; padding: 16px 24px; display: flex; align-items: center; gap: 10px; }
+    header h1 { font-size: 18px; font-weight: 600; }
+    header span { font-size: 13px; color: #888; margin-left: 4px; }
+    .container { max-width: 760px; margin: 32px auto; padding: 0 16px; }
+    .card { background: #fff; border-radius: 12px; border: 1px solid #e5e5e0; padding: 24px; margin-bottom: 20px; }
+    .card h2 { font-size: 15px; font-weight: 600; margin-bottom: 16px; color: #333; }
+    .section-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #888; margin: 20px 0 10px; }
+    .aq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .aq-item { border: 1px solid #e5e5e0; border-radius: 8px; padding: 12px; }
+    .aq-question { font-size: 12px; color: #555; margin-bottom: 8px; line-height: 1.4; }
+    .toggle-row { display: flex; gap: 6px; }
+    .toggle-btn { flex: 1; padding: 6px 0; font-size: 12px; border: 1px solid #ddd; border-radius: 6px; background: #fff; cursor: pointer; transition: all 0.15s; }
+    .toggle-btn.active-yes { background: #e8f5e9; border-color: #4caf50; color: #2e7d32; font-weight: 600; }
+    .toggle-btn.active-no { background: #fce4ec; border-color: #e91e63; color: #c2185b; font-weight: 600; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-group label { display: block; font-size: 12px; color: #666; margin-bottom: 4px; }
+    .form-group select, .form-group input { width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; background: #fff; color: #1a1a18; }
+    .form-group select:focus, .form-group input:focus { outline: none; border-color: #6c5ce7; box-shadow: 0 0 0 3px rgba(108,92,231,0.1); }
+    .predict-btn { width: 100%; padding: 13px; background: #6c5ce7; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s; margin-top: 8px; }
+    .predict-btn:hover { background: #5a4bcf; }
+    .result-card { display: none; border-radius: 12px; padding: 24px; margin-top: 20px; text-align: center; }
+    .result-card.asd { background: #fff3e0; border: 1px solid #ffb74d; }
+    .result-card.no-asd { background: #e8f5e9; border: 1px solid #66bb6a; }
+    .result-emoji { font-size: 36px; margin-bottom: 8px; }
+    .result-label { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .result-asd { color: #e65100; }
+    .result-no-asd { color: #2e7d32; }
+    .result-prob { font-size: 14px; color: #555; margin-bottom: 12px; }
+    .prob-bar-wrap { background: #eee; border-radius: 100px; height: 8px; margin: 12px 0; overflow: hidden; }
+    .prob-bar { height: 100%; border-radius: 100px; transition: width 0.6s ease; }
+    .disclaimer { font-size: 11px; color: #999; margin-top: 12px; line-height: 1.5; }
+    .loading { display: none; text-align: center; padding: 20px; color: #888; font-size: 14px; }
+    @media (max-width: 540px) { .aq-grid, .form-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<header>
+  <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="14" fill="#6c5ce7"/><circle cx="14" cy="14" r="7" fill="none" stroke="white" stroke-width="1.8"/><circle cx="14" cy="14" r="2.5" fill="white"/></svg>
+  <h1>Autism Screening Tool</h1>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2>AQ-10 Screening Questions</h2>
+    <p style="font-size:13px;color:#666;margin-bottom:16px;">Answer 1 = Agree / Definitely Agree &nbsp;·&nbsp; 0 = Disagree / Definitely Disagree</p>
+    <div class="aq-grid" id="aqGrid"></div>
+  </div>
+
+  <div class="card">
+    <h2>Personal Information</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Age</label>
+        <input type="number" id="age" min="2" max="90" placeholder="e.g. 25" value="25"/>
+      </div>
+      <div class="form-group">
+        <label>Gender</label>
+        <select id="gender"><option value="m">Male</option><option value="f">Female</option></select>
+      </div>
+      <div class="form-group">
+        <label>Ethnicity</label>
+        <select id="ethnicity">
+          <option value="White-European">White-European</option>
+          <option value="Asian">Asian</option>
+          <option value="Middle Eastern ">Middle Eastern</option>
+          <option value="Black">Black</option>
+          <option value="South Asian">South Asian</option>
+          <option value="Hispanic">Hispanic</option>
+          <option value="Latino">Latino</option>
+          <option value="Others">Others</option>
+          <option value="Pasifika">Pasifika</option>
+          <option value="Turkish">Turkish</option>
+          <option value="?">Prefer not to say</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Born with jaundice?</label>
+        <select id="jaundice"><option value="no">No</option><option value="yes">Yes</option></select>
+      </div>
+      <div class="form-group">
+        <label>Family member with ASD?</label>
+        <select id="austim"><option value="no">No</option><option value="yes">Yes</option></select>
+      </div>
+      <div class="form-group">
+        <label>Who is completing this?</label>
+        <select id="relation">
+          <option value="Self">Self</option>
+          <option value="Parent">Parent</option>
+          <option value="Relative">Relative</option>
+          <option value="Others">Others</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Used app before?</label>
+        <select id="used_app_before"><option value="no">No</option><option value="yes">Yes</option></select>
+      </div>
+      <div class="form-group">
+        <label>Country of residence</label>
+        <select id="contry_of_res">
+          <option>United States</option><option>United Kingdom</option><option>India</option>
+          <option>Australia</option><option>Canada</option><option>New Zealand</option>
+          <option>Middle East</option><option>Europe</option><option>Others</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <button class="predict-btn" onclick="predict()">🔍 Predict Autism Likelihood</button>
+  <div class="loading" id="loading">Analyzing responses...</div>
+
+  <div class="result-card" id="resultCard">
+    <div class="result-emoji" id="resultEmoji"></div>
+    <div class="result-label" id="resultLabel"></div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  "I often notice small sounds when others do not",
+  "I usually concentrate more on the whole picture, rather than the small details",
+  "I find it easy to do more than one thing at once",
+  "If there is an interruption, I can switch back to what I was doing very quickly",
+  "I find it easy to 'read between the lines' when someone is talking to me",
+  "I know how to tell if someone listening is getting bored",
+  "When I'm reading a story, I find it difficult to work out the characters' intentions",
+  "I like to collect information about categories of things (e.g. types of car, types of bird)",
+  "I find it easy to work out what someone is thinking or feeling just by looking at their face",
+  "I find it difficult to work out people's intentions"
+];
+
+const aqScores = Array(10).fill(0);
+
+const grid = document.getElementById('aqGrid');
+questions.forEach((q, i) => {
+  const div = document.createElement('div');
+  div.className = 'aq-item';
+  div.innerHTML = `
+    <div class="aq-question"><strong>Q${i+1}.</strong> ${q}</div>
+    <div class="toggle-row">
+      <button class="toggle-btn" id="btn${i}_1" onclick="setAQ(${i}, 1, this)">1 — Agree</button>
+      <button class="toggle-btn active-no" id="btn${i}_0" onclick="setAQ(${i}, 0, this)">0 — Disagree</button>
+    </div>`;
+  grid.appendChild(div);
+});
+
+function setAQ(idx, val, btn) {
+  aqScores[idx] = val;
+  document.getElementById(`btn${idx}_1`).className = 'toggle-btn' + (val === 1 ? ' active-yes' : '');
+  document.getElementById(`btn${idx}_0`).className = 'toggle-btn' + (val === 0 ? ' active-no' : '');
+}
+
+function predict() {
+  const age = parseFloat(document.getElementById('age').value) || 25;
+  const result = aqScores.reduce((a, b) => a + b, 0);
+  const payload = {
+    A1_Score: aqScores[0], A2_Score: aqScores[1], A3_Score: aqScores[2],
+    A4_Score: aqScores[3], A5_Score: aqScores[4], A6_Score: aqScores[5],
+    A7_Score: aqScores[6], A8_Score: aqScores[7], A9_Score: aqScores[8],
+    A10_Score: aqScores[9], age: age, result: result,
+    gender: document.getElementById('gender').value,
+    ethnicity: document.getElementById('ethnicity').value,
+    jaundice: document.getElementById('jaundice').value,
+    austim: document.getElementById('austim').value,
+    contry_of_res: document.getElementById('contry_of_res').value,
+    used_app_before: document.getElementById('used_app_before').value,
+    relation: document.getElementById('relation').value
+  };
+
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('resultCard').style.display = 'none';
+
+  // Call Flask API
+  fetch('https://5000-m-s-kkb-euw4b0-10ssp634p2m8n-b.europe-west4-0.prod.colab.dev', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  })
+  .then(r => r.json())
+  .then(data => showResult(data))
+  .catch(() => {
+    // Demo mode (no server): use AQ score heuristic
+    const score = aqScores.reduce((a,b)=>a+b,0);
+    showResult({ prediction: score >= 6 ? 1 : 0 });
+  });
+}
+
+function showResult(data) {
+  document.getElementById('loading').style.display = 'none';
+  const card = document.getElementById('resultCard');
+  const isASD = data.prediction === 1;
+
+  card.className = 'result-card ' + (isASD ? 'asd' : 'no-asd');
+  document.getElementById('resultEmoji').textContent = isASD ? '⚠️' : '✅';
+  document.getElementById('resultLabel').innerHTML = `<span class="${isASD ? 'result-asd' : 'result-no-asd'}">${isASD ? 'Likely ASD' : 'Unlikely ASD'}</span>`;
+  card.style.display = 'block';
+}
+</script>
+</body>
+</html>
